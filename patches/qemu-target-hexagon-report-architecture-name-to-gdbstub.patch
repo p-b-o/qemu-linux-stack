@@ -1,0 +1,49 @@
+From 1430a3627819246ee2c6d6bd68362d122bbad21f Mon Sep 17 00:00:00 2001
+From: Pierrick Bouvier <pierrick.bouvier@oss.qualcomm.com>
+Date: Fri, 11 Dec 2026 19:21:40 +0000
+Subject: [PATCH] target/hexagon: report architecture name to gdbstub
+
+Without gdb_arch_name, target.xml contains no <architecture> element,
+only xi:include of hexagon-core.xml, hexagon-hvx.xml and hexagon-sys.xml.
+
+LLDB only follows those includes when it already knows the target
+architecture. When connecting with gdb-remote before any module is
+loaded, it does not, so it never reads any register description and
+fails with "the debug server did not describe any registers". Stops
+are then reported as SIGTRAP with no pc, and breakpoints can't be
+matched.
+
+Report "hexagon" as architecture name, so LLDB can use it as triple.
+
+Signed-off-by: Pierrick Bouvier <pierrick.bouvier@oss.qualcomm.com>
+---
+ target/hexagon/cpu.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/target/hexagon/cpu.c b/target/hexagon/cpu.c
+index 3575b31d19..e180b77fbd 100644
+--- a/target/hexagon/cpu.c
++++ b/target/hexagon/cpu.c
+@@ -941,6 +941,11 @@ static const TCGCPUOps hexagon_tcg_ops = {
+ #endif /* !CONFIG_USER_ONLY */
+ };
+ 
++static const gchar *hexagon_gdb_arch_name(CPUState *cs)
++{
++    return "hexagon";
++}
++
+ static void hexagon_cpu_class_init(ObjectClass *c, const void *data)
+ {
+     HexagonCPUClass *mcc = HEXAGON_CPU_CLASS(c);
+@@ -964,6 +969,7 @@ static void hexagon_cpu_class_init(ObjectClass *c, const void *data)
+     cc->gdb_write_register = hexagon_gdb_write_register;
+     cc->gdb_stop_before_watchpoint = true;
+     cc->gdb_core_xml_file = "hexagon-core.xml";
++    cc->gdb_arch_name = hexagon_gdb_arch_name;
+     cc->disas_set_info = hexagon_cpu_disas_set_info;
+ #ifndef CONFIG_USER_ONLY
+     cc->sysemu_ops = &hexagon_sysemu_ops;
+-- 
+2.43.0
+
